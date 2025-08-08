@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dutch Drill — Flashcards, Quiz, Card Match, Daily Tracking</title>
+<style>
+  :root {
+    --bg:#0e0f12;
+    --panel:#16181d;
+    --muted:#8b93a6;
+    --text:#e8ebf1;
+    --accent:#39d98a;
+    --warn:#f4a261;
+    --bad:#ef476f;
+    --good:#06d6a0;
+    --focus:#3aa0ff;
+  }
+  * { box-sizing:border-box }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif }
+  a { color:var:--focus; }
+  header { padding:16px 20px; border-bottom:1px solid #22252c; display:flex; align-items:center; gap:14px; position:sticky; top:0; background:linear-gradient(180deg, rgba(14,15,18,1), rgba(14,15,18,0.92)); z-index:2 }
+  header h1 { font-size:18px; margin:0; letter-spacing:.3px }
+  nav { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto }
+  nav button { background:#1b1f26; color:var(--text); border:1px solid #2a2e36; padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:600 }
+  nav button.active { border-color:var(--focus); color:#eaf4ff; box-shadow:0 0 0 2px rgba(58,160,255,0.12) inset }
+  main { padding:16px; max-width:1100px; margin:0 auto; display:grid; gap:16px }
+  section.panel { background:var(--panel); border:1px solid #22252c; border-radius:14px; padding:16px; display:none }
+  section.panel.active { display:block }
+  h2 { margin:0 0 12px 0; font-size:16px; color:#eaeef7 }
+  .muted { color:var(--muted) }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+  .grid { display:grid; gap:12px }
+  .grid.two { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .grid.three { grid-template-columns: repeat(3, minmax(0,1fr)) }
+  .grid.four { grid-template-columns: repeat(4, minmax(0,1fr)) }
+  .badge { padding:4px 8px; border-radius:999px; background:#20242c; border:1px solid #2b303a; font-size:12px; color:#cbd3e6 }
+  .btn { background:#1b1f26; color:var(--text); border:1px solid #2a2e36; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:600 }
+  .btn:focus { outline:none; border-color:var(--focus) }
+  .btn.primary { background:#142033; border-color:#1e2f4b }
+  .btn.good { background:rgba(6,214,160,0.1); border-color:#1f574b; color:#c9fff0 }
+  .btn.warn { background:rgba(244,162,97,0.08); border-color:#6a4a2e; color:#ffd9bc }
+  .btn.bad { background:rgba(239,71,111,0.1); border-color:#6b2d3a; color:#ffd1da }
+  .btn.accent { background:rgba(57,217,138,0.1); border-color:#205b43; color:#d9ffe9 }
+  .btn.ghost { background:transparent; border-color:#2a2e36 }
+  .card { background:linear-gradient(180deg,#181b22,#11141a); border:1px solid #242832; border-radius:14px; padding:18px; }
+  input, select, textarea { background:#11141a; color:#e9edf7; border:1px solid #2a2e36; border-radius:10px; padding:10px 12px; width:100% }
+  textarea { min-height:110px; resize:vertical; }
+  .flash { max-width:640px; margin:auto; display:grid; gap:12px }
+  .flash-face { text-align:center; padding:28px 18px; border-radius:14px; border:1px dashed #2a2e36; background:radial-gradient(80% 80% at 50% 0%, #1a1f27, #11141a) }
+  .flash-word { font-size:30px; font-weight:800; letter-spacing:.4px }
+  .flash-sub { color:#9aa3b8; font-size:13px; margin-top:6px }
+  .flash-actions { display:flex; gap:8px; justify-content:center; flex-wrap:wrap }
+  .stats { display:flex; gap:10px; flex-wrap:wrap }
+  .stat { padding:10px 12px; border-radius:10px; border:1px solid #2a2e36; background:#12151c; min-width:110px }
+  .stat .v { font-weight:800; font-size:18px }
+  .progress-chart { height:120px; position:relative; border:1px solid #22252c; border-radius:10px; background:repeating-linear-gradient( to right, #14161d, #14161d 10px, #13151b 10px, #13151b 20px) }
+  canvas { width:100%; height:120px }
+  .pill { background:#151925; border:1px solid #253047; padding:6px 10px; border-radius:999px; font-size:12px; color:#cfe3ff }
+  .match-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; max-width:640px; margin:auto }
+  .match-card { position:relative; aspect-ratio: 4/3; border-radius:12px; border:1px solid #28303c; background:#121722; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:10px; text-align:center; transition:transform .08s }
+  .match-card.flipped, .match-card.solved { background:radial-gradient(90% 90% at 50% 0%, #1b2331, #0f131b); border-color:#385078 }
+  .match-card.solved { background:radial-gradient(90% 90% at 50% 0%, #143023, #0e1a15); border-color:#2b6a4f }
+  .match-word { font-weight:800; font-size:18px }
+  .kpi { display:flex; gap:8px; flex-wrap:wrap }
+  .kpi .pill { background:#121a13; border-color:#214a2d }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .danger { color:#ffb7c6 }
+  .ok { color:#b9ffd9 }
+  .accent { color:#c8ffe6 }
+  .tiny { font-size:12px }
+  .sep { height:1px; background:#22252c; margin:8px 0 12px 0 }
+  .footer { color:#7f8798; font-size:12px; text-align:center; padding:16px }
+  .scroll { max-height:260px; overflow:auto; border:1px solid #22252c; border-radius:10px; padding:8px; }
+  @media (max-width: 820px) {
+    .grid.two { grid-template-columns: 1fr }
+    .grid.three, .grid.four { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    .match-grid { grid-template-columns:repeat(3, minmax(0,1fr)) }
+  }
+  @media (max-width: 520px) {
+    .match-grid { grid-template-columns:repeat(2, minmax(0,1fr)) }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dutch Drill</h1>
+  <div class="badge">Local progress</div>
+  <nav>
+    <button data-tab="learn" class="active">Learn</button>
+    <button data-tab="quiz">Quiz</button>
+    <button data-tab="game">Card Match</button>
+    <button data-tab="progress">Progress</button>
+    <button data-tab="deck">Deck</button>
+  </nav>
+</header>
+<main>
+  <section id="learn" class="panel active">
+    <h2>Flashcards</h2>
+    <div class="row">
+      <div class="pill">Due today: <span id="dueCount">0</span></div>
+      <div class="pill">New: <span id="newCount">0</span></div>
+      <div class="pill">Streak: <span id="streakBadge">0</span> days</div>
+    </div>
+    <div class="sep"></div>
+    <div class="flash card">
+      <div class="flash-face" id="flashFace">
+        <div class="flash-word" id="flashWord">—</div>
+        <div class="flash-sub" id="flashSub">Press Show Answer</div>
+      </div>
+      <div class="flash-actions">
+        <button class="btn ghost" id="btnPrev">Prev</button>
+        <button class="btn primary" id="btnShow">Show Answer</button>
+        <button class="btn bad" id="btnAgain" style="display:none">Again</button>
+        <button class="btn warn" id="btnHard" style="display:none">Hard</button>
+        <button class="btn good" id="btnGood" style="display:none">Good</button>
+        <button class="btn accent" id="btnEasy" style="display:none">Easy</button>
+        <button class="btn ghost" id="btnNext">Next</button>
+      </div>
+      <div class="row" style="justify-content:center">
+        <span class="tiny muted">Tip: press 1/2/3/4 for Again/Hard/Good/Easy</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="quiz" class="panel">
+    <h2>Multiple-choice Quiz</h2>
+    <div class="row">
+      <div class="pill">Question <span id="qNum">0</span>/10</div>
+      <div class="pill">Score <span id="qScore">0</span></div>
+      <button id="qRestart" class="btn">Restart</button>
+    </div>
+    <div class="sep"></div>
+    <div class="card grid two" id="qBox">
+      <div class="flash-face">
+        <div class="flash-sub muted tiny">Translate</div>
+        <div id="qPrompt" class="flash-word">—</div>
+      </div>
+      <div class="grid two" id="qChoices"></div>
+    </div>
+  </section>
+
+  <section id="game" class="panel">
+    <h2>Card Match</h2>
+    <div class="row">
+      <div class="pill">Pairs: <span id="gPairs">0</span>/8</div>
+      <div class="pill">Moves: <span id="gMoves">0</span></div>
+      <button id="gRestart" class="btn">New Board</button>
+    </div>
+    <div class="sep"></div>
+    <div class="match-grid" id="gGrid"></div>
+  </section>
+
+  <section id="progress" class="panel">
+    <h2>Progress</h2>
+    <div class="stats">
+      <div class="stat">
+        <div class="tiny muted">Daily reviews</div>
+        <div class="v" id="pReviews">0</div>
+      </div>
+      <div class="stat">
+        <div class="tiny muted">Accuracy</div>
+        <div class="v" id="pAccuracy">0%</div>
+      </div>
+      <div class="stat">
+        <div class="tiny muted">Quiz score</div>
+        <div class="v" id="pQuiz">0/0</div>
+      </div>
+      <div class="stat">
+        <div class="tiny muted">Streak</div>
+        <div class="v" id="pStreak">0</div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="card">
+      <div class="tiny muted">Last 14 days — reviews</div>
+      <div class="progress-chart"><canvas id="pChart" width="800" height="120"></canvas></div>
+    </div>
+  </section>
+
+  <section id="deck" class="panel">
+    <h2>Deck</h2>
+    <div class="grid two">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div class="tiny muted">Cards <span id="dCount" class="badge">0</span></div>
+          <button id="dExport" class="btn">Export JSON</button>
+        </div>
+        <div class="sep"></div>
+        <div class="scroll">
+          <table class="tiny mono" style="width:100%; border-collapse:collapse">
+            <thead><tr style="color:#9aa3b8"><th style="text-align:left">NL</th><th style="text-align:left">EN</th><th style="text-align:left">Tags</th><th></th></tr></thead>
+            <tbody id="dTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card grid">
+        <div>
+          <div class="tiny muted">Add card</div>
+          <div class="grid two">
+            <input id="addNl" placeholder="Nederlands (nl)"/>
+            <input id="addEn" placeholder="English (en)"/>
+          </div>
+          <div class="grid two">
+            <input id="addPart" placeholder="Part of speech (optional)"/>
+            <input id="addTags" placeholder="tags, comma-separated"/>
+          </div>
+          <div class="row">
+            <button id="dAdd" class="btn good">Add</button>
+            <span id="dAddMsg" class="tiny muted"></span>
+          </div>
+        </div>
+        <div>
+          <div class="tiny muted">Import JSON</div>
+          <textarea id="dImport" placeholder='[{"nl":"hallo","en":"hello"}]'></textarea>
+          <div class="row">
+            <button id="dImportBtn" class="btn">Import</button>
+            <button id="dReset" class="btn bad">Reset Progress</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer tiny">All data stored in your browser. No server.</div>
+  </section>
+</main>
+
+<script>
+/* ---------- Storage ---------- */
+const KEY = {
+  DECK: 'dd.deck.v1',
+  SRS: 'dd.srs.v1',
+  PROG: 'dd.progress.v1',
+  META: 'dd.meta.v1'
+};
+const todayStr = () => {
+  const d = new Date(); d.setHours(0,0,0,0);
+  return d.toISOString().slice(0,10);
+};
+const addDays = (dateStr, n) => {
+  const d = new Date(dateStr); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10);
+};
+const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+const load = (k, def) => {
+  try { const v = JSON.parse(localStorage.getItem(k)); return v ?? structuredClone(def); }
+  catch { return structuredClone(def); }
+};
+const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+
+/* ---------- Seed Deck ---------- */
+const seedDeck = [
+  {nl:"hallo", en:"hello", part:"int", tags:["greet"]},
+  {nl:"dag", en:"hi/bye", part:"int", tags:["greet"]},
+  {nl:"alsjeblieft", en:"please (informal)", part:"adv", tags:["polite"]},
+  {nl:"alstublieft", en:"please (formal)", part:"adv", tags:["polite"]},
+  {nl:"dank je", en:"thank you (informal)", part:"phr", tags:["polite"]},
+  {nl:"dank u", en:"thank you (formal)", part:"phr", tags:["polite"]},
+  {nl:"ja", en:"yes", part:"adv"},
+  {nl:"nee", en:"no", part:"adv"},
+  {nl:"goedemorgen", en:"good morning", part:"phr", tags:["greet"]},
+  {nl:"goedenavond", en:"good evening", part:"phr", tags:["greet"]},
+  {nl:"tot ziens", en:"see you", part:"phr", tags:["greet"]},
+  {nl:"ik", en:"I", part:"pron"},
+  {nl:"jij/je", en:"you (singular)", part:"pron"},
+  {nl:"u", en:"you (formal)", part:"pron"},
+  {nl:"hij", en:"he", part:"pron"},
+  {nl:"zij/ze", en:"she/they", part:"pron"},
+  {nl:"wij/we", en:"we", part:"pron"},
+  {nl:"het", en:"it/the (neuter)", part:"pron"},
+  {nl:"een", en:"a/an", part:"art"},
+  {nl:"de", en:"the (common)", part:"art"},
+  {nl:"het huis", en:"the house", part:"n"},
+  {nl:"de man", en:"the man", part:"n"},
+  {nl:"de vrouw", en:"the woman", part:"n"},
+  {nl:"water", en:"water", part:"n"},
+  {nl:"brood", en:"bread", part:"n"},
+  {nl:"melk", en:"milk", part:"n"},
+  {nl:"eten", en:"to eat", part:"v"},
+  {nl:"drinken", en:"to drink", part:"v"},
+  {nl:"spreken", en:"to speak", part:"v"},
+  {nl:"leren", en:"to learn", part:"v"},
+  {nl:"hoe gaat het?", en:"how are you?", part:"phr"},
+  {nl:"het gaat goed", en:"I am fine", part:"phr"},
+  {nl:"waar is ...?", en:"where is ...?", part:"phr"},
+  {nl:"ik begrijp het niet", en:"I don't understand", part:"phr"},
+  {nl:"kunt u mij helpen?", en:"can you help me?", part:"phr"},
+  {nl:"links", en:"left", part:"adv"},
+  {nl:"rechts", en:"right", part:"adv"},
+  {nl:"hier", en:"here", part:"adv"},
+  {nl:"daar", en:"there", part:"adv"},
+];
+
+/* ---------- State ---------- */
+let DECK = load(KEY.DECK, seedDeck.map((c,i)=>({id:i+1, ...c})));
+let SRS = load(KEY.SRS, {}); // id -> {ease, interval, due, reps, lapses, seen}
+let PROG = load(KEY.PROG, { days:{}, last:"", streak:0 });
+let META = load(KEY.META, { nextId: (DECK.reduce((m,c)=>Math.max(m,c.id),0) + 1) });
+
+const ensureSrs = (id) => {
+  if (!SRS[id]) SRS[id] = { ease:250, interval:0, due:"1970-01-01", reps:0, lapses:0, seen:false };
+  return SRS[id];
+};
+DECK.forEach(c=>ensureSrs(c.id));
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('section.panel').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab).classList.add('active');
+    onTab(b.dataset.tab);
+  };
+});
+
+/* ---------- Progress helpers ---------- */
+function markActivity(kind, payload={}) {
+  const day = todayStr();
+  if (!PROG.days[day]) PROG.days[day] = { reviews:0, correct:0, quizC:0, quizT:0, gameW:0, moves:0 };
+  if (kind === 'review') {
+    PROG.days[day].reviews += (payload.n ?? 1);
+    PROG.days[day].correct += (payload.good ?? 0);
+  } else if (kind === 'quiz') {
+    PROG.days[day].quizC += (payload.c ?? 0);
+    PROG.days[day].quizT += (payload.t ?? 0);
+  } else if (kind === 'game') {
+    PROG.days[day].gameW += (payload.w ?? 0);
+    PROG.days[day].moves += (payload.m ?? 0);
+  }
+  // streak logic
+  const last = PROG.last;
+  const today = day;
+  if (last === today) {
+    // unchanged
+  } else {
+    const y = addDays(today, -1);
+    if (last === y) PROG.streak += 1;
+    else PROG.streak = 1;
+    PROG.last = today;
+  }
+  save(KEY.PROG, PROG);
+}
+
+/* ---------- SRS ---------- */
+function schedule(card, rating) {
+  const s = ensureSrs(card.id);
+  const today = todayStr();
+  s.seen = true;
+  s.reps += 1;
+  if (rating === 'again') {
+    s.ease = clamp(s.ease - 30, 130, 350);
+    s.interval = 0;
+    s.due = today;
+    s.lapses += 1;
+  } else if (rating === 'hard') {
+    s.ease = clamp(s.ease - 15, 130, 350);
+    s.interval = Math.max(1, s.interval ? Math.round(s.interval * 1.2) : 1);
+    s.due = addDays(today, s.interval);
+  } else if (rating === 'good') {
+    s.interval = s.interval ? Math.max(1, Math.round(s.interval * (s.ease/100))) : 1;
+    s.due = addDays(today, s.interval);
+  } else if (rating === 'easy') {
+    s.ease = clamp(s.ease + 15, 130, 400);
+    s.interval = s.interval ? Math.max(2, Math.round(s.interval * (s.ease/100 + 0.5))) : 3;
+    s.due = addDays(today, s.interval);
+  }
+  SRS[card.id] = s;
+  save(KEY.SRS, SRS);
+}
+
+/* ---------- Learn UI ---------- */
+let learnQueue = [];
+let learnIndex = 0;
+let showingAnswer = false;
+let lastShown = [];
+
+function dueCounts() {
+  const t = todayStr();
+  let due = 0, news = 0;
+  for (const c of DECK) {
+    const s = ensureSrs(c.id);
+    if (!s.seen) news++;
+    if (s.due <= t) due++;
+  }
+  return {due, news};
+}
+
+function buildLearnQueue() {
+  const t = todayStr();
+  const due = DECK.filter(c => ensureSrs(c.id).due <= t);
+  const unseen = DECK.filter(c => !ensureSrs(c.id).seen);
+  const randomFallback = DECK.slice().sort(()=>Math.random()-0.5).slice(0, Math.min(10, DECK.length));
+  const mix = [...due, ...unseen, ...randomFallback];
+  // de-dup by id, prioritize due then unseen
+  const seen = new Set();
+  learnQueue = mix.filter(c=> {
+    if (seen.has(c.id)) return false;
+    seen.add(c.id);
+    return true;
+  }).slice(0, 50);
+  learnIndex = 0;
+  updateDueBadges();
+}
+
+function updateDueBadges() {
+  const {due, news} = dueCounts();
+  document.getElementById('dueCount').textContent = String(due);
+  document.getElementById('newCount').textContent = String(news);
+  document.getElementById('streakBadge').textContent = String(PROG.streak || 0);
+}
+
+function showCurrentCard() {
+  if (learnQueue.length === 0) buildLearnQueue();
+  const card = learnQueue[learnIndex % learnQueue.length];
+  const s = ensureSrs(card.id);
+  const front = Math.random() < 0.5;
+  const prompt = front ? card.nl : card.en;
+  const answer = front ? card.en : card.nl;
+  const sub = [];
+  if (card.part) sub.push(card.part);
+  if (card.tags?.length) sub.push(card.tags.join(", "));
+  const face = document.getElementById('flashFace');
+  const word = document.getElementById('flashWord');
+  const subEl = document.getElementById('flashSub');
+  word.textContent = prompt;
+  subEl.textContent = s.seen ? `due: ${s.due} • ease: ${s.ease} • intv: ${s.interval}d` : 'new';
+  face.dataset.answer = answer;
+  face.dataset.cardId = card.id;
+  showingAnswer = false;
+  document.getElementById('btnShow').style.display = 'inline-block';
+  ['btnAgain','btnHard','btnGood','btnEasy'].forEach(id=>document.getElementById(id).style.display='none');
+}
+
+function revealAnswer() {
+  const face = document.getElementById('flashFace');
+  const word = document.getElementById('flashWord');
+  const subEl = document.getElementById('flashSub');
+  word.textContent = face.dataset.answer || '—';
+  subEl.textContent = 'Rate your recall';
+  showingAnswer = true;
+  document.getElementById('btnShow').style.display = 'none';
+  ['btnAgain','btnHard','btnGood','btnEasy'].forEach(id=>document.getElementById(id).style.display='inline-block');
+}
+
+function rateCurrent(rating) {
+  const face = document.getElementById('flashFace');
+  const id = Number(face.dataset.cardId);
+  const card = DECK.find(c=>c.id===id);
+  schedule(card, rating);
+  const good = (rating === 'good' || rating === 'easy') ? 1 : 0;
+  markActivity('review', { n:1, good });
+  updateDueBadges();
+  lastShown.unshift(card.id);
+  lastShown = Array.from(new Set(lastShown)).slice(0, 5);
+  nextCard();
+}
+
+function nextCard() {
+  learnIndex = (learnIndex + 1) % learnQueue.length;
+  // Avoid immediate repeats
+  for (let i=0;i<learnQueue.length;i++) {
+    const idx = (learnIndex + i) % learnQueue.length;
+    const candidate = learnQueue[idx];
+    if (!lastShown.includes(candidate.id)) { learnIndex = idx; break; }
+  }
+  showCurrentCard();
+}
+function prevCard() {
+  learnIndex = (learnIndex - 1 + learnQueue.length) % learnQueue.length;
+  showCurrentCard();
+}
+
+document.getElementById('btnShow').onclick = revealAnswer;
+document.getElementById('btnAgain').onclick = ()=>rateCurrent('again');
+document.getElementById('btnHard').onclick = ()=>rateCurrent('hard');
+document.getElementById('btnGood').onclick = ()=>rateCurrent('good');
+document.getElementById('btnEasy').onclick = ()=>rateCurrent('easy');
+document.getElementById('btnNext').onclick = nextCard;
+document.getElementById('btnPrev').onclick = prevCard;
+document.addEventListener('keydown', (e)=>{
+  if (document.getElementById('learn').classList.contains('active')) {
+    if (!showingAnswer && (e.key===' ' || e.key==='Enter')) { e.preventDefault(); revealAnswer(); }
+    if (showingAnswer) {
+      if (e.key==='1') rateCurrent('again');
+      if (e.key==='2') rateCurrent('hard');
+      if (e.key==='3') rateCurrent('good');
+      if (e.key==='4') rateCurrent('easy');
+    }
+    if (e.key==='ArrowRight') nextCard();
+    if (e.key==='ArrowLeft') prevCard();
+  }
+});
+
+/* ---------- Quiz ---------- */
+let qState = { n:0, score:0, items:[] };
+
+function makeQuizSet() {
+  const pool = DECK.slice();
+  if (pool.length < 4) return [];
+  const items = [];
+  for (let i=0;i<10;i++) {
+    const correct = pool[Math.floor(Math.random()*pool.length)];
+    const choices = new Set([correct]);
+    while (choices.size < 4) choices.add(pool[Math.floor(Math.random()*pool.length)]);
+    const arr = Array.from(choices);
+    const showDutch = Math.random() < 0.5;
+    items.push({
+      prompt: showDutch ? correct.nl : correct.en,
+      correct: showDutch ? correct.en : correct.nl,
+      options: shuffle(arr.map(c=> showDutch ? c.en : c.nl))
+    });
+  }
+  return items;
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function startQuiz() {
+  qState = { n:0, score:0, items: makeQuizSet() };
+  updateQuizUI();
+}
+
+function updateQuizUI() {
+  document.getElementById('qNum').textContent = String(Math.min(qState.n+1, 10));
+  document.getElementById('qScore').textContent = String(qState.score);
+  const box = document.getElementById('qBox');
+  const prompt = document.getElementById('qPrompt');
+  const choices = document.getElementById('qChoices');
+  choices.innerHTML = '';
+  if (!qState.items.length) {
+    prompt.textContent = 'Add more cards in Deck';
+    return;
+  }
+  const item = qState.items[qState.n] || qState.items[qState.items.length-1];
+  prompt.textContent = item.prompt;
+  item.options.forEach(opt=>{
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.textContent = opt;
+    b.onclick = () => {
+      const correct = (opt === item.correct);
+      b.className = 'btn ' + (correct ? 'good' : 'bad');
+      Array.from(choices.children).forEach(ch=> ch.disabled = true);
+      if (correct) qState.score += 1;
+      setTimeout(()=>{
+        qState.n += 1;
+        if (qState.n >= 10) {
+          markActivity('quiz', { c:qState.score, t:10 });
+          renderProgress(); // update immediately
+          // restart a fresh set
+          qState = { n:0, score:0, items: makeQuizSet() };
+        }
+        updateQuizUI();
+      }, 450);
+    };
+    choices.appendChild(b);
+  });
+}
+document.getElementById('qRestart').onclick = startQuiz;
+
+/* ---------- Game: Match Pairs ---------- */
+let gState = { pairs:0, moves:0, deck:[], open:[], solved:new Set() };
+
+function makePairs() {
+  const pool = DECK.slice();
+  const sample = shuffle(pool).slice(0, Math.min(16, Math.max(8, Math.min(pool.length, 16))));
+  const pick = sample.slice(0, 8);
+  const cards = [];
+  pick.forEach((c, idx)=>{
+    cards.push({ id:`${c.id}-nl`, key:c.id, text:c.nl, lang:'nl' });
+    cards.push({ id:`${c.id}-en`, key:c.id, text:c.en, lang:'en' });
+  });
+  return shuffle(cards);
+}
+
+function startGame() {
+  gState = { pairs:0, moves:0, deck: makePairs(), open:[], solved:new Set() };
+  document.getElementById('gPairs').textContent = '0';
+  document.getElementById('gMoves').textContent = '0';
+  const grid = document.getElementById('gGrid');
+  grid.innerHTML = '';
+  gState.deck.forEach(card=>{
+    const div = document.createElement('div');
+    div.className = 'match-card';
+    div.id = `m-${card.id}`;
+    div.innerHTML = `<div class="match-word">${card.lang==='nl'?'NL':'EN'}</div>`;
+    div.onclick = ()=>flipCard(card, div);
+    grid.appendChild(div);
+  });
+}
+
+function flipCard(card, el) {
+  if (gState.solved.has(card.key)) return;
+  if (gState.open.find(o=>o.id===card.id)) return;
+  if (gState.open.length >= 2) return;
+  el.classList.add('flipped');
+  el.innerHTML = `<div class="match-word">${card.text}</div>`;
+  gState.open.push(card);
+  if (gState.open.length === 2) {
+    gState.moves += 1;
+    document.getElementById('gMoves').textContent = String(gState.moves);
+    const [a,b] = gState.open;
+    setTimeout(()=>{
+      if (a.key === b.key && a.lang !== b.lang) {
+        gState.solved.add(a.key);
+        document.getElementById(`m-${a.id}`).classList.add('solved');
+        document.getElementById(`m-${b.id}`).classList.add('solved');
+        gState.pairs += 1;
+        document.getElementById('gPairs').textContent = String(gState.pairs);
+        if (gState.pairs === 8) {
+          markActivity('game', { w:1, m:gState.moves });
+          renderProgress();
+        }
+      } else {
+        const ea = document.getElementById(`m-${a.id}`);
+        const eb = document.getElementById(`m-${b.id}`);
+        if (ea) { ea.classList.remove('flipped'); ea.innerHTML = `<div class="match-word">${a.lang==='nl'?'NL':'EN'}</div>`; }
+        if (eb) { eb.classList.remove('flipped'); eb.innerHTML = `<div class="match-word">${b.lang==='nl'?'NL':'EN'}</div>`; }
+      }
+      gState.open = [];
+    }, 550);
+  }
+}
+
+document.getElementById('gRestart').onclick = startGame;
+
+/* ---------- Progress UI ---------- */
+function renderProgress() {
+  const day = todayStr();
+  const d = PROG.days[day] || {reviews:0, correct:0, quizC:0, quizT:0};
+  const acc = d.reviews ? Math.round((d.correct/d.reviews)*100) : 0;
+  document.getElementById('pReviews').textContent = String(d.reviews);
+  document.getElementById('pAccuracy').textContent = `${acc}%`;
+  document.getElementById('pQuiz').textContent = `${d.quizC}/${d.quizT}`;
+  document.getElementById('pStreak').textContent = String(PROG.streak || 0);
+  drawChart();
+}
+
+function drawChart() {
+  const cvs = document.getElementById('pChart');
+  const ctx = cvs.getContext('2d');
+  const days = [];
+  const today = new Date(todayStr());
+  for (let i=13;i>=0;i--) {
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    days.push(d.toISOString().slice(0,10));
+  }
+  const vals = days.map(k => (PROG.days[k]?.reviews ?? 0));
+  const w = cvs.width, h = cvs.height, pad = 10;
+  ctx.clearRect(0,0,w,h);
+  // grid
+  ctx.strokeStyle = '#1f232b';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i=0;i<=7;i++){ const y=h-(i*(h/7)); ctx.moveTo(0,y); ctx.lineTo(w,y); }
+  ctx.stroke();
+  // bars
+  const max = Math.max(5, ...vals);
+  const barW = w / vals.length - 2;
+  vals.forEach((v,i)=>{
+    const x = i * (w/vals.length) + 1;
+    const mh = Math.round((v / max) * (h - pad*2));
+    const y = h - pad - mh;
+    ctx.fillStyle = 'rgba(58,160,255,0.25)';
+    ctx.fillRect(x, y, barW, mh);
+    ctx.fillStyle = '#39d98a';
+    ctx.fillRect(x, y + mh - 3, barW, 3);
+  });
+}
+
+/* ---------- Deck UI ---------- */
+function renderDeckTable() {
+  const tbody = document.getElementById('dTable');
+  tbody.innerHTML = '';
+  DECK.forEach(c=>{
+    const s = ensureSrs(c.id);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(c.nl)}</td>
+      <td>${escapeHtml(c.en)}</td>
+      <td>${(c.tags||[]).join(', ')}</td>
+      <td><button class="btn tiny" data-del="${c.id}">Del</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('button[data-del]').forEach(b=>{
+    b.onclick = ()=>{
+      const id = Number(b.getAttribute('data-del'));
+      DECK = DECK.filter(x=>x.id!==id);
+      delete SRS[id];
+      save(KEY.DECK, DECK);
+      save(KEY.SRS, SRS);
+      document.getElementById('dCount').textContent = String(DECK.length);
+      renderDeckTable();
+      buildLearnQueue();
+      startGame();
+      startQuiz();
+      renderProgress();
+    };
+  });
+  document.getElementById('dCount').textContent = String(DECK.length);
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+document.getElementById('dAdd').onclick = ()=>{
+  const nl = document.getElementById('addNl').value.trim();
+  const en = document.getElementById('addEn').value.trim();
+  const part = document.getElementById('addPart').value.trim();
+  const tags = document.getElementById('addTags').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if (!nl || !en) { flashMsg('dAddMsg','Need NL and EN'); return; }
+  const id = META.nextId++;
+  const card = { id, nl, en, part:part||undefined, tags:tags.length?tags:undefined };
+  DECK.push(card);
+  ensureSrs(id);
+  save(KEY.DECK, DECK);
+  save(KEY.SRS, SRS);
+  save(KEY.META, META);
+  document.getElementById('addNl').value = '';
+  document.getElementById('addEn').value = '';
+  document.getElementById('addPart').value = '';
+  document.getElementById('addTags').value = '';
+  renderDeckTable();
+  buildLearnQueue();
+  startGame();
+  startQuiz();
+  renderProgress();
+  flashMsg('dAddMsg','Added');
+};
+document.getElementById('dImportBtn').onclick = ()=>{
+  try{
+    const txt = document.getElementById('dImport').value;
+    const arr = JSON.parse(txt);
+    if (!Array.isArray(arr)) throw new Error('bad');
+    arr.forEach(obj=>{
+      if (!obj.nl || !obj.en) return;
+      const id = META.nextId++;
+      const card = { id, nl:String(obj.nl), en:String(obj.en), part:obj.part||undefined, tags:obj.tags||undefined };
+      DECK.push(card);
+      ensureSrs(id);
+    });
+    save(KEY.DECK, DECK);
+    save(KEY.SRS, SRS);
+    save(KEY.META, META);
+    renderDeckTable();
+    buildLearnQueue();
+    startGame();
+    startQuiz();
+    renderProgress();
+    document.getElementById('dImport').value='';
+  }catch{}
+};
+document.getElementById('dExport').onclick = ()=>{
+  const data = DECK.map(({id, ...rest})=>rest);
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'dutch-deck.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+};
+document.getElementById('dReset').onclick = ()=>{
+  SRS = {};
+  DECK.forEach(c=>ensureSrs(c.id));
+  PROG = { days:{}, last:"", streak:0 };
+  save(KEY.SRS, SRS);
+  save(KEY.PROG, PROG);
+  renderProgress();
+  updateDueBadges();
+  buildLearnQueue();
+  startGame();
+  startQuiz();
+};
+
+function flashMsg(id, text){
+  const el = document.getElementById(id);
+  el.textContent = text;
+  setTimeout(()=>{ if (el.textContent===text) el.textContent=''; }, 1200);
+}
+
+/* ---------- Lifecycle ---------- */
+function onTab(tab) {
+  if (tab==='learn') { updateDueBadges(); showCurrentCard(); }
+  if (tab==='quiz') { updateQuizUI(); }
+  if (tab==='game') { /* nothing extra */ }
+  if (tab==='progress') { renderProgress(); }
+  if (tab==='deck') { renderDeckTable(); }
+}
+
+function boot() {
+  save(KEY.DECK, DECK);
+  save(KEY.SRS, SRS);
+  save(KEY.PROG, PROG);
+  save(KEY.META, META);
+  buildLearnQueue();
+  showCurrentCard();
+  startQuiz();
+  startGame();
+  renderDeckTable();
+  renderProgress();
+}
+boot();
+</script>
+</body>
+</html>
